@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>تحلیل‌گر الگوهای کلاسیک فارکس</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2b3b54;--txt:#e8eef8;--muted:#9aabc2;--gold:#e4b85c;--green:#52c99a;--red:#f07878;--blue:#77b7f5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#111d30);color:var(--txt);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+header{padding:22px 18px;border-bottom:1px solid var(--line);background:#0d1728}
+h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 8px 24px #0002}
+h2{font-size:17px;margin:0 0 12px;color:#f1d18c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:10px;background:#0d1728;border:1px solid var(--line);border-radius:9px;color:var(--txt)}
+textarea{min-height:75px}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--gold);color:#182131;font-weight:bold;cursor:pointer}
+button.secondary{background:#263750;color:var(--txt);border:1px solid #3a506d}
+button.danger{background:#62343c;color:white}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#stage{position:relative;background:#07101d;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:180px;display:flex;align-items:center;justify-content:center}
+#chart{display:block;max-width:100%;height:auto;touch-action:pan-y}
+#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hint{font-size:12px;color:var(--muted)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.check{display:flex;align-items:flex-start;gap:8px;background:#0d1728;border:1px solid var(--line);padding:9px;border-radius:9px;font-size:13px}
+.check input{width:auto;margin-top:5px}
+.status{padding:3px 8px;border-radius:20px;font-size:11px;background:#273a53;color:#c9dcf5}
+#report{white-space:pre-wrap;background:#0b1524;border:1px solid var(--line);border-radius:10px;padding:13px;min-height:90px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px 16px 25px}
+@media(min-width:850px){.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}}
+</style></head>
+<body>
+<header><h1>تحلیل‌گر الگوهای کلاسیک فارکس</h1><p>ابزار ثبت، ترسیم و ارزیابی قوانین اختصاصی شما — تصمیم نهایی همیشه با معامله‌گر است.</p></header>
+<main>
+<section class="card">
+<h2>۱) مشخصات چارت</h2>
+<div class="grid">
+<div><label>نماد</label><input id="symbol" placeholder="مثلاً EURUSD یا BTCUSD"></div>
+<div><label>تایم‌فریم</label><select id="tf"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+<div><label>الگوی مورد بررسی</label><select id="pattern"><option value="head">سر و شانه</option><option value="inv">سر و شانه معکوس</option><option value="triangle">مثلث</option><option value="channel">کانال</option><option value="trend">خط روند</option></select></div>
+<div><label>جهت مورد انتظار</label><select id="direction"><option>صعودی</option><option>نزولی</option></select></div>
+</div></section>
+<div class="two">
+<section class="card">
+<h2>۲) تصویر چارت و ترسیم روی آن</h2>
+<input type="file" id="upload" accept="image/*">
+<div class="actions">
+<button class="secondary" data-tool="line">رسم خط</button><button class="secondary" data-tool="point">علامت‌گذاری تاچ</button><button class="secondary" data-tool="neck">خط گردن</button><button class="secondary" data-tool="channel">خط کانال</button><button class="secondary" id="undo">حذف آخرین ترسیم</button><button class="danger" id="clear">پاک‌کردن ترسیم‌ها</button>
+</div>
+<p class="hint">ابزار رسم را انتخاب کنید و روی تصویر لمس/کلیک کنید. برای خط، دو نقطه را مشخص کنید؛ برای تاچ، یک نقطه.</p>
+<div id="stage"><canvas id="chart" width="900" height="500"></canvas><canvas id="overlay" width="900" height="500"></canvas></div>
+</section>
+<section class="card">
+<h2>۳) اندازه‌گیری‌های الگو</h2>
+<div class="grid">
+<div><label>تعداد تاچ معتبر</label><input id="touches" type="number" min="0" placeholder="مثلاً 5"></div>
+<div><label>فاصله تاچ اول تا دوم (کندل)</label><input id="gap1" type="number" min="0"></div>
+<div><label>فاصله تاچ دوم تا سوم (کندل)</label><input id="gap2" type="number" min="0"></div>
+<div><label>ارتفاع سر (پیپ)</label><input id="headHeight" type="number" min="0"></div>
+<div><label>اندازه روند پایه قبل از الگو (پیپ)</label><input id="baseMove" type="number" min="0"></div>
+<div><label>زاویه ظاهری خط (درجه)</label><input id="angle" type="number" min="0" max="90" placeholder="تخمینی از روی چارت"></div>
+<div><label>تعداد عبور بدنه/سایه از خط</label><input id="crossings" type="number" min="0"></div>
+<div><label>تعداد سایه خبری استثنایی</label><input id="newsWick" type="number" min="0" max="1"></div>
+<div><label>شباهت شکل لگ‌ها در کانال</label><select id="legs"><option value="yes">مشابه</option><option value="no">مشابه نیست</option><option value="na">بررسی نشده</option></select></div>
+<div><label>شیب خط گردن / کانال</label><select id="slope"><option>صعودی</option><option>نزولی</option><option>تقریباً افقی</option><option>نامشخص</option></select></div>
+</div></section></div>
+<section class="card">
+<h2>۴) واگرایی، ATR و تأیید شکست</h2>
+<div class="checks">
+<label class="check"><input type="checkbox" id="macd"> واگرایی در MACD وجود دارد</label>
+<label class="check"><input type="checkbox" id="rsi"> واگرایی در RSI وجود دارد</label>
+<label class="check"><input type="checkbox" id="atrLow"> هنگام شکست ATR پایین است</label>
+<label class="check"><input type="checkbox" id="marketUp"> وضعیت بازار هنگام شکست صعودی است</label>
+<label class="check"><input type="checkbox" id="break50"> کندل شکست بیش از ۵۰٪ از الگو خارج شده</label>
+<label class="check"><input type="checkbox" id="nextClose"> کندل بعدی در جهت شکست بسته شده</label>
+<label class="check"><input type="checkbox" id="tenkan"> تنکن‌سن همراه کندل از الگو خارج شده</label>
+</div>
+<p class="hint">در M1 و M5، شرط خروج بیش از ۵۰٪ به‌صورت خودکار قضاوت نمی‌شود و باید دستی بررسی شود. مقدار عددی «ATR پایین» هنوز در قوانین شما تعریف نشده است.</p>
+</section>
+<section class="card">
+<h2>۵) چک‌لیست قوانین و گزارش</h2>
+<div class="actions"><button id="analyze">ساخت گزارش ارزیابی</button><button class="secondary" id="save">ذخیره این بررسی در مرورگر</button><button class="secondary" id="export">خروجی JSON</button></div>
+<div id="report">پس از تکمیل اطلاعات، روی «ساخت گزارش ارزیابی» بزنید.</div>
+</section>
+<section class="card">
+<h2>۶) بررسی‌های ذخیره‌شده</h2><div id="saved" class="hint">هنوز موردی ذخیره نشده است.</div>
+</section>
+</main><footer>نسخه اولیه آفلاین · اطلاعات در همین مرورگر و دستگاه ذخیره می‌شود؛ پاک‌کردن داده‌های مرورگر ممکن است اطلاعات را حذف کند.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const chart=$('chart'),ctx=chart.getContext('2d'),ov=$('overlay'),ox=ov.getContext('2d');
+let img=null, tool='line', points=[], marks=[];
+function fit(){let w=$('stage').clientWidth;let h=img? w*img.height/img.width:Math.min(500,w*.56);chart.style.width=w+'px';chart.style.height=h+'px';ov.style.width=w+'px';ov.style.height=h+'px';ov.width=Math.round(w*devicePixelRatio);ov.height=Math.round(h*devicePixelRatio);ox.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw();}
+function draw(){let w=$('stage').clientWidth,h=parseFloat(chart.style.height)||280;chart.width=900;chart.height=Math.round(900*h/w);ctx.fillStyle='#101d2e';ctx.fillRect(0,0,chart.width,chart.height);if(img)ctx.drawImage(img,0,0,chart.width,chart.height);ox.clearRect(0,0,ov.width,ov.height);let sx=chart.width/(ov.clientWidth||w),sy=chart.height/(ov.clientHeight||h);marks.forEach(m=>{ox.strokeStyle=m.tool==='neck'?'#f0c66e':m.tool==='channel'?'#64c8a4':'#75b8ff';ox.fillStyle=ox.strokeStyle;ox.lineWidth=2; if(m.tool==='point'){ox.beginPath();ox.arc(m.a.x/sx,m.a.y/sy,5,0,Math.PI*2);ox.fill()}else{ox.beginPath();ox.moveTo(m.a.x/sx,m.a.y/sy);ox.lineTo(m.b.x/sx,m.b.y/sy);ox.stroke()}});}
+$('upload').onchange=e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f);img=new Image();img.onload=()=>{fit();URL.revokeObjectURL(u)};img.src=u};
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('secondary',x!==b));points=[]});
+ov.addEventListener('pointerdown',e=>{let r=ov.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};if(tool==='point'){marks.push({tool,a:p});draw()}else{points.push(p);if(points.length===2){marks.push({tool,a:points[0],b:points[1]});points=[];draw()}}});
+$('undo').onclick=()=>{marks.pop();draw()};$('clear').onclick=()=>{marks=[];draw()};
+window.addEventListener('resize',fit);fit();
+function val(id){return $(id).value} function checked(id){return $(id).checked}
+function assess(){
+let p=val('pattern'),tf=val('tf'),g1=+val('gap1'),g2=+val('gap2'),t=+val('touches'),angle=val('angle')===''?null:+val('angle'),base=+val('baseMove'),hh=+val('headHeight'),out=[];
+const add=(name,ok,detail='')=>out.push({name,status:ok===true?'رعایت شده':ok===false?'رعایت نشده':'نیازمند بررسی دستی',detail});
+if(p==='head'||p==='inv'){add('فاصله زمانی شانه‌ها',g1>0&&g2>0?(g1===g2?true:null):null,'فاصله‌ها: '+g1+' و '+g2+' کندل');add('روند پایه حداقل ۱٫۵ برابر ارتفاع سر',hh>0&&base>0?base>=1.5*hh:null,`پایه ${base} پیپ؛ ارتفاع سر ${hh} پیپ`);add('شیب ایده‌آل خط گردن',val('slope')==='نامشخص'?null:((p==='head'&&val('slope')==='صعودی')||(p==='inv'&&val('slope')==='نزولی')),'سر و شانه معمولی: صعودی؛ معکوس: نزولی') }
+if(p==='triangle'){add('حداقل ۵ تاچ',t>=5);add('فاصله تاچ‌ها مساوی یا ۵ تا ۱۰ کندل',g1>0&&g2>0?(g1===g2||(g1>=5&&g1<=10&&g2>=5&&g2<=10)):null)}
+if(p==='channel'){add('حداقل/تعداد تاچ ثبت‌شده',t>=2);add('شباهت شکل لگ‌ها',val('legs')==='yes'?true:val('legs')==='no'?false:null);add('فاصله تاچ‌ها مساوی یا ۵ تا ۱۵ کندل',g1>0&&g2>0?(g1===g2||(g1>=5&&g1<=15&&g2>=5&&g2<=15)):null);add('شیب حداکثر ۴۵ درجه',angle===null?null:angle<=45)}
+if(p==='trend'){add('حداقل ۳ تاچ',t>=3);add('زاویه ظاهری حداکثر ۴۵ درجه',angle===null?null:angle<=45);add('عدم عبور بدنه/سایه (به‌جز حداکثر یک سایه خبری)',val('crossings')===''?null:(+val('crossings')<=+val('newsWick')&&+val('newsWick')<=1));add('فاصله تاچ‌ها مساوی یا ۵ تا ۱۰ کندل',g1>0&&g2>0?(g1===g2||(g1>=5&&g1<=10&&g2>=5&&g2<=10)):null)}
+add('وجود واگرایی MACD یا RSI',checked('macd')||checked('rsi'));
+add('وضعیت ATR هنگام شکست',checked('atrLow')?null:null,'ATR پایین علامت‌گذاری شده؛ آستانه عددی هنوز تعریف نشده است');
+let breakout=tf==='M1'||tf==='M5'?'نیازمند تصمیم دستی':(checked('break50')?'رعایت شده':'رعایت نشده');add('خروج کندل شکست بیش از ۵۰٪',tf==='M1'||tf==='M5'?null:checked('break50'));
+add('بسته‌شدن کندل بعدی در جهت شکست',checked('nextClose'));add('خروج تنکن‌سن همراه کندل',checked('tenkan'));
+let passed=out.filter(x=>x.status==='رعایت شده').length,failed=out.filter(x=>x.status==='رعایت نشده').length,manual=out.filter(x=>x.status==='نیازمند بررسی دستی').length;
+let title=val('pattern');let names={head:'سر و شانه',inv:'سر و شانه معکوس',triangle:'مثلث',channel:'کانال',trend:'خط روند'};
+let report=`گزارش ارزیابی الگوی ${names[title]}\nنماد: ${val('symbol')||'ثبت نشده'} | تایم‌فریم: ${tf} | جهت: ${val('direction')}\n\n`;
+out.forEach(x=>report+=`• ${x.name}: ${x.status}${x.detail?' — '+x.detail:''}\n`);
+report+=`\nجمع‌بندی: ${passed} مورد رعایت‌شده، ${failed} مورد رعایت‌نشده، ${manual} مورد نیازمند بررسی دستی.\nاین گزارش تأیید قطعی معامله نیست. تصمیم نهایی درباره اعتبار الگو و ورود با شماست.`;
+$('report').textContent=report;return {date:new Date().toISOString(),symbol:val('symbol'),timeframe:tf,pattern:title,direction:val('direction'),report,marks};
+}
+$('analyze').onclick=assess;
+function getSaved(){try{return JSON.parse(localStorage.getItem('classicFxReviews')||'[]')}catch(e){return []}}
+function renderSaved(){let a=getSaved();$('saved').innerHTML=a.length?a.map((x,i)=>`<div style="padding:8px;border-bottom:1px solid #2b3b54">${i+1}. ${x.symbol||'بدون نماد'} — ${x.pattern} — ${new Date(x.date).toLocaleString('fa-IR')}</div>`).join(''):'هنوز موردی ذخیره نشده است.'}
+$('save').onclick=()=>{let x=assess(),a=getSaved();a.unshift(x);localStorage.setItem('classicFxReviews',JSON.stringify(a));renderSaved()};
+$('export').onclick=()=>{let data=JSON.stringify(getSaved(),null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='classic-fx-reviews.json';a.click();URL.revokeObjectURL(a.href)};
+renderSaved();
+</script></body></html>
